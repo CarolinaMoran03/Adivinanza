@@ -26,4 +26,6 @@ urlpatterns = [
     path('api/get-word/<int:category_id>/', views.api_get_word, name='api_get_word'),
     path('api/save-score/', views.api_save_score, name='api_save_score'),
     path('api/get-word-full/<int:word_id>/', views.api_get_word_full, name='api_get_word_full'),
+    
+    
 ]

@@ -1,12 +1,730 @@
-<!-- game/templates/register.html -->
-{% extends 'base.html' %}
-{% block content %}
-<div class="max-w-md mx-auto bg-white p-6 rounded shadow">
-  <h2 class="text-2xl font-bold mb-4">Crear cuenta</h2>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="w-full bg-green-500 text-white py-2 rounded">Registrarse</button>
-  </form>
-</div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Adivina la Palabra</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #4F46E5;
+            --primary-dark: #4338CA;
+            --secondary: #10B981;
+            --accent: #F59E0B;
+            --dark: #1F2937;
+            --light: #F9FAFB;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" opacity="0.05"><polygon fill="white" points="0,1000 1000,0 1000,1000"/></svg>');
+            background-size: cover;
+            z-index: -1;
+        }
+        
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            z-index: 10;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .form-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .form-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 2.5rem 2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .form-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            z-index: 1;
+        }
+        
+        .floating-icon {
+            animation: float 3s ease-in-out infinite;
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .input-group {
+            position: relative;
+            margin-bottom: 1.75rem;
+        }
+        
+        .input-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6B7280;
+            z-index: 10;
+            transition: color 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .form-input {
+            padding-left: 50px !important;
+            transition: all 0.3s ease;
+            border: 2px solid #E5E7EB;
+            width: 100%;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: var(--light);
+            font-weight: 500;
+            color: var(--dark);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            outline: none;
+            background: white;
+        }
+        
+        .form-input:focus + .input-icon {
+            color: var(--primary-dark);
+        }
+        
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            color: white;
+            font-weight: 600;
+            padding: 1rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
+        }
+        
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+        
+        .btn-submit::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-submit:hover::after {
+            left: 100%;
+        }
+        
+        .success-message {
+            display: none;
+            animation: fadeIn 0.5s ease;
+            background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
+            border: 1px solid #10B981;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .error-message {
+            color: #EF4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            display: none;
+            font-weight: 500;
+        }
+        
+        .password-requirements {
+            font-size: 0.75rem;
+            color: #6B7280;
+            margin-top: 0.5rem;
+            background: #F9FAFB;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+        
+        .requirement {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.375rem;
+            transition: color 0.3s ease;
+        }
+        
+        .requirement i {
+            margin-right: 0.5rem;
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        
+        .requirement.valid {
+            color: var(--secondary);
+        }
+        
+        .requirement.invalid {
+            color: #9CA3AF;
+        }
+        
+        .terms-container {
+            background: #F9FAFB;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid #E5E7EB;
+            margin-bottom: 1.5rem;
+        }
+        
+        .feature-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            padding: 1.5rem 1rem;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .feature-icon {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        .floating-shapes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+        
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float-shapes 15s infinite linear;
+        }
+        
+        .shape:nth-child(1) {
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .shape:nth-child(2) {
+            top: 60%;
+            left: 80%;
+            animation-delay: -5s;
+        }
+        
+        .shape:nth-child(3) {
+            top: 30%;
+            left: 70%;
+            animation-delay: -10s;
+        }
+        
+        @keyframes float-shapes {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            33% {
+                transform: translate(30px, -50px) rotate(120deg);
+            }
+            66% {
+                transform: translate(-20px, 20px) rotate(240deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #E5E7EB;
+            border-radius: 2px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .password-strength {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            font-weight: 500;
+            text-align: right;
+        }
+        
+        .strength-weak {
+            color: #EF4444;
+        }
+        
+        .strength-medium {
+            color: #F59E0B;
+        }
+        
+        .strength-strong {
+            color: #10B981;
+        }
+        
+        /* Corrección específica para los iconos */
+        .input-container {
+            position: relative;
+            width: 100%;
+        }
+        
+        .input-container .form-input {
+            padding-left: 50px !important;
+        }
+        
+        .input-container .input-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2;
+            color: #6B7280;
+            transition: color 0.3s ease;
+        }
+        
+        .input-container:focus-within .input-icon {
+            color: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-shapes">
+        <div class="shape">
+            <i class="fas fa-brain fa-2x"></i>
+        </div>
+        <div class="shape">
+            <i class="fas fa-puzzle-piece fa-2x"></i>
+        </div>
+        <div class="shape">
+            <i class="fas fa-gamepad fa-2x"></i>
+        </div>
+    </div>
+    
+    <div class="form-container">
+        <!-- Encabezado del formulario -->
+        <div class="form-header">
+            <div class="floating-icon">
+                <i class="fas fa-brain fa-2x"></i>
+            </div>
+            <h1 class="text-3xl font-bold relative z-10">Adivina la Palabra</h1>
+            <p class="opacity-90 mt-2 relative z-10">Crea tu cuenta para comenzar a jugar</p>
+        </div>
+        
+        <!-- Contenido del formulario -->
+        <div class="p-8">
+            <!-- Barra de progreso -->
+            <div class="progress-bar">
+                <div class="progress" id="formProgress"></div>
+            </div>
+            
+            <!-- Mensaje de éxito (inicialmente oculto) -->
+            <div id="successMessage" class="success-message">
+                <div class="text-green-500 text-4xl mb-2">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 class="text-green-800 font-bold text-lg">¡Registro exitoso!</h3>
+                <p class="text-green-600">Tu cuenta ha sido creada correctamente. Redirigiendo al inicio de sesión...</p>
+            </div>
+            
+            <!-- Formulario de registro -->
+            <form id="registerForm" class="space-y-6" method="post">
+                {% csrf_token %}
+                
+                <div class="input-group">
+                    <div class="input-container">
+                        <input type="text" id="username" name="username" class="form-input" placeholder="Nombre de usuario" required>
+                        <div class="input-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                    <div id="usernameError" class="error-message">El nombre de usuario es requerido</div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-container">
+                        <input type="email" id="email" name="email" class="form-input" placeholder="Correo electrónico" required>
+                        <div class="input-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                    </div>
+                    <div id="emailError" class="error-message">Por favor ingresa un correo electrónico válido</div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-container">
+                        <input type="password" id="password" name="password1" class="form-input" placeholder="Contraseña" required>
+                        <div class="input-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                    </div>
+                    <div class="password-strength" id="passwordStrength"></div>
+                    <div id="passwordError" class="error-message">La contraseña no cumple con los requisitos</div>
+                    
+                    <div class="password-requirements mt-2">
+                        <div class="requirement invalid" id="lengthReq">
+                            <i class="fas fa-circle"></i>
+                            <span>Mínimo 8 caracteres</span>
+                        </div>
+                        <div class="requirement invalid" id="uppercaseReq">
+                            <i class="fas fa-circle"></i>
+                            <span>Al menos una mayúscula</span>
+                        </div>
+                        <div class="requirement invalid" id="numberReq">
+                            <i class="fas fa-circle"></i>
+                            <span>Al menos un número</span>
+                        </div>
+                        <div class="requirement invalid" id="specialReq">
+                            <i class="fas fa-circle"></i>
+                            <span>Al menos un carácter especial</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-container">
+                        <input type="password" id="confirmPassword" name="password2" class="form-input" placeholder="Confirmar contraseña" required>
+                        <div class="input-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                    </div>
+                    <div id="confirmPasswordError" class="error-message">Las contraseñas no coinciden</div>
+                </div>
+                
+                <div class="terms-container">
+                    <div class="flex items-center">
+                        <input type="checkbox" id="terms" class="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" required>
+                        <label for="terms" class="ml-3 block text-sm text-gray-700">
+                            Acepto los <a href="#" class="text-blue-600 hover:text-blue-800 font-medium">términos y condiciones</a> y la <a href="#" class="text-blue-600 hover:text-blue-800 font-medium">política de privacidad</a>
+                        </label>
+                    </div>
+                </div>
+                <div id="termsError" class="error-message mb-4">Debes aceptar los términos y condiciones</div>
+                
+                <button type="submit" class="btn-submit">
+                    <span class="flex items-center justify-center">
+                        <i class="fas fa-user-plus mr-2"></i>
+                        Crear Cuenta
+                    </span>
+                </button>
+            </form>
+            
+            <!-- Enlace para iniciar sesión -->
+            <div class="mt-6 text-center">
+                <p class="text-gray-600">
+                    ¿Ya tienes una cuenta?
+                    <a href="{% url 'login' %}" class="text-blue-600 font-semibold hover:text-blue-800 transition-colors">
+                        Inicia sesión aquí
+                    </a>
+                </p>
+            </div>
+            
+            <!-- Información adicional -->
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-gamepad"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-800 text-center">Juega</h3>
+                        <p class="text-sm text-gray-600 text-center mt-2">Diversión asegurada con desafíos diarios</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-800 text-center">Gana</h3>
+                        <p class="text-sm text-gray-600 text-center mt-2">Desafía a otros y escala en el ranking</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-800 text-center">Comparte</h3>
+                        <p class="text-sm text-gray-600 text-center mt-2">Invita a tus amigos y compite juntos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const registerForm = document.getElementById('registerForm');
+            const successMessage = document.getElementById('successMessage');
+            const formProgress = document.getElementById('formProgress');
+            const passwordStrength = document.getElementById('passwordStrength');
+            
+            // Elementos de validación de contraseña
+            const passwordInput = document.getElementById('password');
+            const lengthReq = document.getElementById('lengthReq');
+            const uppercaseReq = document.getElementById('uppercaseReq');
+            const numberReq = document.getElementById('numberReq');
+            const specialReq = document.getElementById('specialReq');
+            
+            // Actualizar barra de progreso
+            function updateProgress() {
+                const fields = [
+                    document.getElementById('username'),
+                    document.getElementById('email'),
+                    document.getElementById('password'),
+                    document.getElementById('confirmPassword'),
+                    document.getElementById('terms')
+                ];
+                
+                let completed = 0;
+                fields.forEach(field => {
+                    if (field.type === 'checkbox') {
+                        if (field.checked) completed++;
+                    } else {
+                        if (field.value.trim() !== '') completed++;
+                    }
+                });
+                
+                const progress = (completed / fields.length) * 100;
+                formProgress.style.width = `${progress}%`;
+            }
+            
+            // Escuchar cambios en los campos para actualizar progreso
+            document.querySelectorAll('input').forEach(input => {
+                input.addEventListener('input', updateProgress);
+                if (input.type === 'checkbox') {
+                    input.addEventListener('change', updateProgress);
+                }
+            });
+            
+            // Validación en tiempo real de la contraseña
+            passwordInput.addEventListener('input', function() {
+                const password = passwordInput.value;
+                let strength = 0;
+                
+                // Validar longitud
+                if (password.length >= 8) {
+                    lengthReq.classList.remove('invalid');
+                    lengthReq.classList.add('valid');
+                    lengthReq.innerHTML = '<i class="fas fa-check-circle"></i><span>Mínimo 8 caracteres</span>';
+                    strength++;
+                } else {
+                    lengthReq.classList.remove('valid');
+                    lengthReq.classList.add('invalid');
+                    lengthReq.innerHTML = '<i class="fas fa-circle"></i><span>Mínimo 8 caracteres</span>';
+                }
+                
+                // Validar mayúsculas
+                if (/[A-Z]/.test(password)) {
+                    uppercaseReq.classList.remove('invalid');
+                    uppercaseReq.classList.add('valid');
+                    uppercaseReq.innerHTML = '<i class="fas fa-check-circle"></i><span>Al menos una mayúscula</span>';
+                    strength++;
+                } else {
+                    uppercaseReq.classList.remove('valid');
+                    uppercaseReq.classList.add('invalid');
+                    uppercaseReq.innerHTML = '<i class="fas fa-circle"></i><span>Al menos una mayúscula</span>';
+                }
+                
+                // Validar números
+                if (/[0-9]/.test(password)) {
+                    numberReq.classList.remove('invalid');
+                    numberReq.classList.add('valid');
+                    numberReq.innerHTML = '<i class="fas fa-check-circle"></i><span>Al menos un número</span>';
+                    strength++;
+                } else {
+                    numberReq.classList.remove('valid');
+                    numberReq.classList.add('invalid');
+                    numberReq.innerHTML = '<i class="fas fa-circle"></i><span>Al menos un número</span>';
+                }
+                
+                // Validar caracteres especiales
+                if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+                    specialReq.classList.remove('invalid');
+                    specialReq.classList.add('valid');
+                    specialReq.innerHTML = '<i class="fas fa-check-circle"></i><span>Al menos un carácter especial</span>';
+                    strength++;
+                } else {
+                    specialReq.classList.remove('valid');
+                    specialReq.classList.add('invalid');
+                    specialReq.innerHTML = '<i class="fas fa-circle"></i><span>Al menos un carácter especial</span>';
+                }
+                
+                // Actualizar indicador de fortaleza
+                if (password.length === 0) {
+                    passwordStrength.textContent = '';
+                    passwordStrength.className = 'password-strength';
+                } else if (strength <= 1) {
+                    passwordStrength.textContent = 'Débil';
+                    passwordStrength.className = 'password-strength strength-weak';
+                } else if (strength <= 3) {
+                    passwordStrength.textContent = 'Media';
+                    passwordStrength.className = 'password-strength strength-medium';
+                } else {
+                    passwordStrength.textContent = 'Fuerte';
+                    passwordStrength.className = 'password-strength strength-strong';
+                }
+            });
+            
+            // Manejar el envío del formulario
+            registerForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Obtener valores
+                const username = document.getElementById('username').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                const terms = document.getElementById('terms').checked;
+                
+                // Validar campos
+                let isValid = true;
+                
+                // Validar nombre de usuario
+                if (username.trim() === '') {
+                    document.getElementById('usernameError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('usernameError').style.display = 'none';
+                }
+                
+                // Validar email
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    document.getElementById('emailError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('emailError').style.display = 'none';
+                }
+                
+                // Validar contraseña
+                const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
+                if (!passwordRegex.test(password)) {
+                    document.getElementById('passwordError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('passwordError').style.display = 'none';
+                }
+                
+                // Validar confirmación de contraseña
+                if (password !== confirmPassword) {
+                    document.getElementById('confirmPasswordError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('confirmPasswordError').style.display = 'none';
+                }
+                
+                // Validar términos
+                if (!terms) {
+                    document.getElementById('termsError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('termsError').style.display = 'none';
+                }
+                
+                // Si todo es válido, enviar el formulario
+                if (isValid) {
+                    registerForm.submit();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
