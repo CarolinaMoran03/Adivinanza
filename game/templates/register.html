@@ -1,0 +1,12 @@
+<!-- game/templates/register.html -->
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-6 rounded shadow">
+  <h2 class="text-2xl font-bold mb-4">Crear cuenta</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="w-full bg-green-500 text-white py-2 rounded">Registrarse</button>
+  </form>
+</div>
+{% endblock %}

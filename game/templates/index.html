@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Inicio - Adivina la Palabra{% endblock %}
+
+{% block content %}
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+  }
+  .modal.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-content {
+    background: white;
+    padding: 2rem;
+    border-radius: 1rem;
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideIn 0.3s ease-out;
+  }
+  @keyframes slideIn {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .gradient-overlay {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.9) 0%, rgba(5, 150, 105, 0.9) 100%);
+  }
+  .card-hover {
+    transition: all 0.3s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-8px);
+  }
+</style>
+
+<!-- Hero Section -->
+<section class="max-w-7xl mx-auto px-6 py-8">
+  <div class="relative rounded-2xl overflow-hidden shadow-2xl">
+    <img src="https://cdn.b12.io/client_media/tBX3iI73/3b9def06-af76-11f0-9c92-0242ac110002-jpg-hero_image.jpeg" class="w-full h-[500px] object-cover" alt="fondo">
+    <div class="absolute inset-0 gradient-overlay flex flex-col justify-center items-center text-white">
+      <h1 class="text-5xl md:text-6xl font-bold mb-4 text-center">Adivina la Palabra</h1>
+      <p class="text-xl md:text-2xl mb-8 text-center max-w-2xl px-4">Desafía tu mente y amplía tu vocabulario de forma entretenida</p>
+      <a href="{% url 'juego' %}" class="bg-white text-green-600 px-8 py-4 rounded-full font-bold text-lg hover:bg-gray-100 transition transform hover:scale-105 shadow-lg">Comenzar a Jugar</a>
+    </div>
+  </div>
+</section>
+
+<!-- Cómo Jugar Section -->
+<section id="como-jugar" class="py-20 bg-white">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="text-center mb-16">
+      <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">¿Cómo Jugar?</h2>
+      <p class="text-xl text-gray-600 max-w-3xl mx-auto">Sigue estos sencillos pasos y comienza tu aventura de adivinanzas</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+      {% for paso in pasos %}
+      <div class="bg-gradient-to-br from-{{ paso.color1 }}-50 to-{{ paso.color2 }}-100 p-6 rounded-xl shadow-lg card-hover cursor-pointer" onclick="openModal('modal{{ forloop.counter }}')">
+        <div class="flex justify-center mb-4">
+          <div class="w-20 h-20 bg-{{ paso.color2 }}-500 rounded-full flex items-center justify-center text-white text-3xl font-bold">{{ forloop.counter }}</div>
+        </div>
+        <img src="{{ paso.img }}" alt="{{ paso.titulo }}" class="w-full h-40 object-cover rounded-lg mb-4">
+        <h4 class="text-xl font-bold text-gray-800 mb-2 text-center">{{ paso.titulo }}</h4>
+        <p class="text-gray-600 text-center mb-3">{{ paso.desc }}</p>
+        <p class="text-{{ paso.color2 }}-600 font-semibold text-center hover:text-{{ paso.color2 }}-700">Ver más →</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Modales dinámicos -->
+{% for paso in pasos %}
+<div id="modal{{ forloop.counter }}" class="modal" onclick="closeModal('modal{{ forloop.counter }}')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-2xl font-bold text-gray-800">{{ paso.titulo_completo }}</h3>
+      <button onclick="closeModal('modal{{ forloop.counter }}')" class="text-gray-500 hover:text-gray-700 text-3xl">&times;</button>
+    </div>
+    <img src="{{ paso.img }}" alt="{{ paso.titulo }}" class="w-full h-64 object-cover rounded-lg mb-4">
+    <p class="text-gray-700 leading-relaxed mb-4">{{ paso.texto1 }}</p>
+    <p class="text-gray-700 leading-relaxed">{{ paso.texto2 }}</p>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Categorías Section -->
+<section id="categorias" class="py-20 bg-gray-50">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="text-center mb-16">
+      <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">Categorías Disponibles</h2>
+      <p class="text-xl text-gray-600 max-w-3xl mx-auto">Explora nuestras categorías y elige tu desafío</p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      {% for cat in categories %}
+      <div class="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition overflow-hidden card-hover">
+        {% if cat.image %}
+          <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="w-full h-56 object-cover">
+        {% else %}
+          <img src="" alt="{{ cat.name }}" class="w-full h-56 object-cover category-image" data-category="{{ cat.name|lower }}">
+        {% endif %}
+        <div class="p-6">
+          <h4 class="text-2xl font-bold text-gray-800 mb-2">{{ cat.name|capfirst }}</h4>
+          <p class="text-gray-600 mb-4">Adivina palabras sobre {{ cat.name|lower }} y demuestra tu conocimiento.</p>
+          <a href="{% url 'juego' %}?cat={{ cat.id }}" class="block w-full bg-green-500 hover:bg-green-600 text-white text-center px-6 py-3 rounded-lg font-semibold transition transform hover:scale-105">Jugar Ahora</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Formulario -->
+<section class="py-20 bg-white">
+  <div class="max-w-2xl mx-auto px-6">
+    <div class="bg-gradient-to-br from-green-50 to-green-100 p-8 md:p-12 rounded-2xl shadow-xl">
+      <h3 class="text-3xl font-bold text-gray-800 mb-4 text-center">¿Listo para el Desafío?</h3>
+      <p class="text-gray-600 text-center mb-8">Regístrate y mantente al tanto de nuevas categorías y desafíos</p>
+      <form onsubmit="alert('¡Gracias por registrarte!'); return false;">
+        <div class="mb-4"><input class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none transition" placeholder="Nombre completo" required></div>
+        <div class="mb-4"><input class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none transition" placeholder="Correo electrónico" type="email" required></div>
+        <div class="mb-4"><input class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none transition" placeholder="Teléfono (opcional)"></div>
+        <div class="mb-6"><textarea class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-green-500 focus:outline-none transition" placeholder="Mensaje (opcional)" rows="4"></textarea></div>
+        <label class="flex items-center mb-6"><input type="checkbox" class="mr-3 w-5 h-5 text-green-500" required><span class="text-gray-700">Acepto los términos y condiciones</span></label>
+        <button type="submit" class="w-full bg-green-500 py-4 rounded-lg text-white font-bold text-lg hover:bg-green-600 transition transform hover:scale-105 shadow-lg">Enviar Registro</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+// Mapeo de categorías a imágenes de Unsplash
+const categoryImages = {
+  'deportes': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop',
+  'deporte': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop',
+  'animales': 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=600&h=400&fit=crop',
+  'animal': 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=600&h=400&fit=crop',
+  'frutas': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=600&h=400&fit=crop',
+  'fruta': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=600&h=400&fit=crop',
+  'programacion': 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=600&h=400&fit=crop',
+  'programación': 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=600&h=400&fit=crop',
+  'comida': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop',
+  'comidas': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop',
+  'lugares': 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop',
+  'lugar': 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop'
+};
+
+// Asignar imágenes automáticamente
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.category-image').forEach(img => {
+    const category = img.dataset.category.toLowerCase();
+    
+    // Buscar coincidencia exacta o parcial
+    let imageUrl = categoryImages[category];
+    
+    // Si no hay coincidencia exacta, buscar si la categoría contiene alguna palabra clave
+    if (!imageUrl) {
+      for (let key in categoryImages) {
+        if (category.includes(key) || key.includes(category)) {
+          imageUrl = categoryImages[key];
+          break;
+        }
+      }
+    }
+    
+    // Si aún no hay imagen, usar una por defecto
+    if (!imageUrl) {
+      imageUrl = 'https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=600&h=400&fit=crop';
+    }
+    
+    img.src = imageUrl;
+  });
+});
+
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  document.body.style.overflow = 'auto';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal.active').forEach(m => {
+      m.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    });
+  }
+});
+</script>
+{% endblock %}

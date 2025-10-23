@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+{% block title %}Jugar - Adivina la Palabra{% endblock %}
+{% block content %}
+
+<div class="max-w-3xl mx-auto px-6 py-10">
+  <h2 class="text-4xl font-bold mb-8 text-center">🎯 ¡Adivina la Palabra!</h2>
+
+  <div class="bg-white p-6 rounded-lg shadow-lg">
+    <!-- Selección de categoría -->
+    <div id="select-cat">
+      <h3 class="text-xl font-semibold mb-6 text-center">Selecciona una categoría</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
+        {% for cat in categories %}
+          <div class="bg-white shadow-md rounded-lg overflow-hidden w-full max-w-xs transform hover:scale-105 transition">
+            {% if cat.image %}
+              <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="h-32 w-full object-cover">
+            {% else %}
+              <img src="" alt="{{ cat.name }}" class="h-32 w-full object-cover category-image" data-category="{{ cat.name|lower }}">
+            {% endif %}
+            <div class="p-4 flex flex-col items-center">
+              <h4 class="text-lg font-semibold mb-2">{{ cat.name|capfirst }}</h4>
+              <button
+                class="category-btn bg-green-500 hover:bg-green-600 text-white font-medium px-5 py-2 rounded w-full transition"
+                data-id="{{ cat.id }}"
+                data-name="{{ cat.name|capfirst }}">
+                Elegir
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Área de juego -->
+    <div id="play-area" class="hidden mt-8 text-center">
+      <p class="mb-2"><strong>Categoría:</strong> <span id="cat-name" class="text-green-600"></span></p>
+      <p id="hint" class="text-sm text-gray-500 mb-2 italic"></p>
+      <p id="hidden-word" class="text-3xl tracking-widest font-mono mb-2 text-gray-800">_ _ _ _</p>
+      <p class="text-gray-700 mb-4">Intentos restantes: <span id="attempts">5</span></p>
+
+      <input
+        id="guess-input"
+        type="text"
+        placeholder="Escribe la palabra completa..."
+        class="border border-gray-300 px-4 py-2 rounded w-full mb-4 text-center focus:ring-2 focus:ring-green-400 outline-none">
+
+      <div class="flex gap-3 justify-center">
+        <button id="btn-guess" class="bg-green-500 hover:bg-green-600 px-6 py-3 rounded text-white font-semibold transition">Adivinar Palabra</button>
+        <button id="btn-abandon" class="bg-red-500 hover:bg-red-600 px-5 py-2 rounded text-white transition">Abandonar</button>
+      </div>
+
+      <p class="mt-5 font-semibold text-gray-800">Puntuación Total: <span id="score" class="text-blue-600">0</span></p>
+      <p id="message" class="mt-4 text-lg font-semibold"></p>
+
+      <button
+        id="btn-next-word"
+        class="hidden mt-6 bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded transition">
+        ➡️ Siguiente palabra
+      </button>
+
+      <button
+        id="btn-play-again"
+        class="hidden mt-6 bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded transition">
+        🔁 Jugar otra vez
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Mapeo de categorías a imágenes de Unsplash
+const categoryImages = {
+  'deportes': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop',
+  'deporte': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop',
+  'animales': 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=600&h=400&fit=crop',
+  'animal': 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=600&h=400&fit=crop',
+  'frutas': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=600&h=400&fit=crop',
+  'fruta': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=600&h=400&fit=crop',
+  'programacion': 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=600&h=400&fit=crop',
+  'programación': 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=600&h=400&fit=crop',
+  'comida': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop',
+  'comidas': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop',
+  'lugares': 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop',
+  'lugar': 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop'
+};
+
+// Asignar imágenes automáticamente
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.category-image').forEach(img => {
+    const category = img.dataset.category.toLowerCase();
+    let imageUrl = categoryImages[category];
+    
+    if (!imageUrl) {
+      for (let key in categoryImages) {
+        if (category.includes(key) || key.includes(category)) {
+          imageUrl = categoryImages[key];
+          break;
+        }
+      }
+    }
+    
+    if (!imageUrl) {
+      imageUrl = 'https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=600&h=400&fit=crop';
+    }
+    
+    img.src = imageUrl;
+  });
+});
+
+let selectedWord = '';
+let selectedWordId = null;
+let categoryId = null;
+let totalScore = 0;
+let attemptsLeft = 5;
+let displayWord = [];
+let currentHint = '';
+let isGameActive = false;
+
+// Función para inicializar el display de la palabra con 3 letras reveladas
+function initDisplayWord(word) {
+  displayWord = [];
+  
+  // Llenar todo con guiones bajos
+  for (let i = 0; i < word.length; i++) {
+    displayWord.push('_');
+  }
+  
+  // Revelar 3 letras aleatorias (o menos si la palabra es muy corta)
+  const numLettersToReveal = Math.min(3, word.length);
+  const revealedIndices = [];
+  
+  while (revealedIndices.length < numLettersToReveal) {
+    const randomIndex = Math.floor(Math.random() * word.length);
+    if (!revealedIndices.includes(randomIndex)) {
+      revealedIndices.push(randomIndex);
+      displayWord[randomIndex] = word[randomIndex].toLowerCase();
+    }
+  }
+  
+  updateDisplay();
+}
+
+function updateDisplay() {
+  document.getElementById('hidden-word').textContent = displayWord.join(' ');
+}
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    document.cookie.split(';').forEach(cookie => {
+      cookie = cookie.trim();
+      if (cookie.startsWith(name + '=')) cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+    });
+  }
+  return cookieValue;
+}
+
+function updateAttempts() {
+  document.getElementById('attempts').textContent = attemptsLeft;
+}
+
+// ==========================
+// Cargar nueva palabra
+// ==========================
+async function loadNewWord() {
+  try {
+    const resp = await fetch(`/api/get-word/${categoryId}/`);
+    if (!resp.ok) {
+      endGame('🎊 ¡Completaste todas las palabras de esta categoría!');
+      return false;
+    }
+    const data = await resp.json();
+
+    console.log('Datos recibidos del API:', data);
+
+    selectedWordId = data.id;
+    // La API devuelve 'length' pero necesitamos el campo que contiene el texto de la palabra
+    // Parece que falta el campo 'text' o 'word' en la respuesta
+    selectedWord = (data.text || data.word || data.palabra || data.name || '').toLowerCase().trim();
+    currentHint = data.hint || data.pista || 'No hay pista disponible';
+    attemptsLeft = 5;
+    
+    console.log('Palabra cargada:', selectedWord);
+    console.log('Pista:', currentHint);
+    console.log('ALERTA: La API solo devuelve {id, length, hint} pero falta el texto de la palabra');
+    
+    if (!selectedWord) {
+      console.error('ERROR: Tu API no está devolviendo el texto de la palabra.');
+      console.error('La API devuelve:', Object.keys(data));
+      console.error('Necesitas que tu API devuelva un campo como "text" o "word" con la palabra.');
+      alert('Error: La API no devuelve el texto de la palabra. Solo devuelve: id, length y hint.\n\nPor favor verifica tu endpoint /api/get-word/ para que devuelva un campo "text" con la palabra completa.');
+      return false;
+    }
+    
+    updateAttempts();
+    document.getElementById('hint').textContent = '💡 Pista: ' + currentHint;
+    document.getElementById('message').textContent = '';
+    document.getElementById('guess-input').value = '';
+    document.getElementById('btn-guess').disabled = false;
+    document.getElementById('btn-abandon').disabled = false;
+    document.getElementById('btn-next-word').classList.add('hidden');
+
+    initDisplayWord(selectedWord);
+    isGameActive = true;
+    return true;
+  } catch (error) {
+    console.error('Error completo:', error);
+    alert('Error al cargar la palabra: ' + error.message);
+    return false;
+  }
+}
+
+// ==========================
+// Terminar juego y guardar score
+// ==========================
+async function endGame(message) {
+  isGameActive = false;
+  document.getElementById('message').textContent = message;
+  document.getElementById('message').classList.remove('text-red-500');
+  document.getElementById('message').classList.add('text-blue-600');
+  document.getElementById('btn-guess').disabled = true;
+  document.getElementById('btn-abandon').disabled = true;
+  document.getElementById('btn-next-word').classList.add('hidden');
+  document.getElementById('btn-play-again').classList.remove('hidden');
+  
+  await saveScore(totalScore, categoryId);
+}
+
+// ==========================
+// Selección de categoría
+// ==========================
+document.querySelectorAll('.category-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    categoryId = btn.dataset.id;
+    document.getElementById('cat-name').textContent = btn.dataset.name;
+    totalScore = 0;
+    document.getElementById('score').textContent = totalScore;
+    document.getElementById('btn-abandon').disabled = false;
+
+    document.getElementById('select-cat').classList.add('hidden');
+    document.getElementById('play-area').classList.remove('hidden');
+
+    await loadNewWord();
+  });
+});
+
+// ==========================
+// Abandonar juego
+// ==========================
+document.getElementById('btn-abandon').addEventListener('click', async () => {
+  if (confirm('¿Estás seguro de que quieres abandonar? Se guardará tu puntuación actual.')) {
+    // Guardar puntuación antes de salir
+    await saveScore(totalScore, categoryId);
+    // Redirigir a la página de juego (selección de categorías)
+    window.location.href = "{% url 'juego' %}";
+  }
+});
+
+// ==========================
+// Adivinar palabra completa
+// ==========================
+document.getElementById('btn-guess').addEventListener('click', async () => {
+  if (!isGameActive) {
+    console.log('Juego no activo');
+    return;
+  }
+  
+  const guessInput = document.getElementById('guess-input').value.trim().toLowerCase();
+  
+  if (!guessInput) {
+    alert('Por favor ingresa una palabra.');
+    return;
+  }
+
+  console.log('Palabra ingresada:', guessInput);
+  console.log('Palabra correcta:', selectedWord);
+  console.log('¿Juego activo?:', isGameActive);
+
+  // Verificar si la palabra es correcta
+  if (guessInput === selectedWord) {
+    displayWord = selectedWord.split('');
+    updateDisplay();
+    
+    document.getElementById('message').textContent = `🎉 ¡Correcto! La palabra era "${selectedWord.toUpperCase()}"`;
+    document.getElementById('message').classList.remove('text-red-500');
+    document.getElementById('message').classList.add('text-green-600');
+    totalScore += 5;
+    document.getElementById('score').textContent = totalScore;
+    document.getElementById('btn-next-word').classList.remove('hidden');
+    document.getElementById('btn-guess').disabled = true;
+    isGameActive = false;
+  } else {
+    attemptsLeft--;
+    updateAttempts();
+    
+    if (attemptsLeft > 0) {
+      document.getElementById('message').textContent = `❌ Palabra incorrecta. Te quedan ${attemptsLeft} intentos`;
+      document.getElementById('message').classList.add('text-red-500');
+      document.getElementById('message').classList.remove('text-green-600');
+    } else {
+      document.getElementById('message').textContent = `💀 Se acabaron tus intentos. La palabra era "${selectedWord.toUpperCase()}".`;
+      document.getElementById('message').classList.add('text-red-500');
+      await endGame(`💀 ¡Fin del juego! Tu puntuación final: ${totalScore}`);
+    }
+  }
+
+  document.getElementById('guess-input').value = '';
+});
+
+// Permitir presionar Enter para probar palabra
+document.getElementById('guess-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    document.getElementById('btn-guess').click();
+  }
+});
+
+// ==========================
+// Siguiente palabra
+// ==========================
+document.getElementById('btn-next-word').addEventListener('click', async () => {
+  await loadNewWord();
+});
+
+// ==========================
+// Guardar puntuación
+// ==========================
+async function saveScore(points, catId) {
+  const username = "{{ request.user.username }}";
+  try {
+    await fetch('/api/save-score/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({ username: username, points: points, category_id: catId })
+    });
+  } catch (e) {
+    console.error('Error guardando score:', e);
+  }
+}
+
+// ==========================
+// Jugar otra vez
+// ==========================
+document.getElementById('btn-play-again').addEventListener('click', () => {
+  document.getElementById('select-cat').classList.remove('hidden');
+  document.getElementById('play-area').classList.add('hidden');
+  document.getElementById('btn-play-again').classList.add('hidden');
+  totalScore = 0;
+  document.getElementById('score').textContent = totalScore;
+});
+</script>
+
+{% endblock %}
